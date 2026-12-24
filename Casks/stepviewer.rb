@@ -2,8 +2,8 @@ cask "stepviewer" do
   arch arm: "arm64", intel: "x86_64"
 
   version "1.2.0"
-  sha256 arm:   "e07e71f05ff594bb2e0e16be7573f314f6f947093cbf47791f5dd31930e69c50",
-         intel: "8e6a7854856d6f5cd2246ae299321d6e26ee871a43e8e3ab30ea7fd3a7663e61"
+  sha256 arm:   "6b9b74516818a10d658344232dc1b2eeb89ae2efb8e8617a1399d990bf903a43",
+         intel: "e246b053f51a34bfe47d24514f7b29f1d6c5c411e800ee9ec7f1ca8c699ce8e7"
 
   url "https://github.com/pdolgopolov21/StepViewer/releases/download/v#{version}/StepViewer-v#{version}-#{arch}.dmg"
   name "StepViewer"
