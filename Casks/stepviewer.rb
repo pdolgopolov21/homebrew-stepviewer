@@ -1,7 +1,7 @@
 cask "stepviewer" do
   arch arm: "arm64", intel: "x86_64"
 
-  version "1.2"
+  version "1.2.0"
   sha256 arm:   "e07e71f05ff594bb2e0e16be7573f314f6f947093cbf47791f5dd31930e69c50",
          intel: "8e6a7854856d6f5cd2246ae299321d6e26ee871a43e8e3ab30ea7fd3a7663e61"
 
