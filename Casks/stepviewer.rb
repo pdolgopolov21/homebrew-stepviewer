@@ -1,6 +1,6 @@
 cask "stepviewer" do
   version "1.2.0"
-  sha256 "02bc6ffabcdad0f9e4043f3c44214f504c05d9752f6abfb8ef6c9227030d1992"
+  sha256 "6b9b74516818a10d658344232dc1b2eeb89ae2efb8e8617a1399d990bf903a43"
 
   url "https://github.com/pdolgopolov21/StepViewer/releases/download/v1.2.0/StepViewer-v1.2.0-arm64.dmg"
   name "StepViewer"
