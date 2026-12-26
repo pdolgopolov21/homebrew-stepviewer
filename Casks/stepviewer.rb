@@ -5,7 +5,7 @@ cask "stepviewer" do
   sha256 arm:   "2e97c31b8d5703e22844772e2c8401735b9972bc4d4215f2a5d861c2d2e3b50e",
          intel: "8d892eb48ff8f058149d5950117701c597d1eff58993c5feb4aec725ab7f88c8"
 
-  url "https://github.com{version}/StepViewer-v#{version}-#{arch}.dmg"
+  url "https://github.com/pdolgopolov21/StepViewer/releases/download/v#{version}/StepViewer-v#{version}-#{arch}.dmg"
   name "StepViewer"
   desc "Native macOS 3D CAD, mesh, G-code, DXF, and Gerber viewer with Quick Look"
   homepage "https://github.com/pdolgopolov21/StepViewer"
