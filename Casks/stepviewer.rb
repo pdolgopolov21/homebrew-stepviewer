@@ -10,7 +10,7 @@ cask "stepviewer" do
   desc "Native macOS 3D CAD, mesh, G-code, DXF, and Gerber viewer with Quick Look"
   homepage "https://github.com/pdolgopolov21/StepViewer"
 
-  depends_on macos: ">= :big_sur"
+  depends_on macos: ":big_sur"
 
   app "StepViewer.app"
   binary "#{appdir}/StepViewer.app/Contents/MacOS/StepViewer", target: "stepviewer"
