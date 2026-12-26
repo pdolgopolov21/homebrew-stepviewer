@@ -1,11 +1,11 @@
 cask "stepviewer" do
   arch arm: "arm64", intel: "x86_64"
 
-  version "1.2.0"
-  sha256 arm:   "6b9b74516818a10d658344232dc1b2eeb89ae2efb8e8617a1399d990bf903a43",
-         intel: "e246b053f51a34bfe47d24514f7b29f1d6c5c411e800ee9ec7f1ca8c699ce8e7"
+  version "1.3.0"
+  sha256 arm:   "2e97c31b8d5703e22844772e2c8401735b9972bc4d4215f2a5d861c2d2e3b50e",
+         intel: "8d892eb48ff8f058149d5950117701c597d1eff58993c5feb4aec725ab7f88c8"
 
-  url "https://github.com/pdolgopolov21/StepViewer/releases/download/v#{version}/StepViewer-v#{version}-#{arch}.dmg"
+  url "https://github.com{version}/StepViewer-v#{version}-#{arch}.dmg"
   name "StepViewer"
   desc "Native macOS 3D CAD, mesh, G-code, DXF, and Gerber viewer with Quick Look"
   homepage "https://github.com/pdolgopolov21/StepViewer"
@@ -24,10 +24,9 @@ cask "stepviewer" do
                    args: ["-cr", app_path],
                    sudo: false
 
-    # 2. Создаем временный файл entitlements для Quick Look sandbox
     require "tempfile"
-    entitlements = Tempfile.new(["StepViewerQuickLook", ".entitlements"])
-    entitlements.write(<<~XML)
+    ql_ent = Tempfile.new(["StepViewerQuickLook", ".entitlements"])
+    ql_ent.write(<<~XML)
       <?xml version="1.0" encoding="UTF-8"?>
       <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://apple.com">
       <plist version="1.0">
@@ -37,31 +36,58 @@ cask "stepviewer" do
       </dict>
       </plist>
     XML
-    entitlements.close
+    ql_ent.close
+
+    app_ent = Tempfile.new(["StepViewer", ".entitlements"])
+    app_ent.write(<<~XML)
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://apple.com">
+      <plist version="1.0">
+      <dict/>
+      </plist>
+    XML
+    app_ent.close
 
     begin
-      # 3. Переподписываем все dylib внутри расширения
-      Dir.glob("#{appex_path}/**/*.dylib").each do |dylib|
+      # 2. Сначала подписываем все dylib внутри приложения и расширения
+      Dir.glob("#{app_path}/**/*.dylib").each do |dylib|
         system_command "/usr/bin/codesign",
                        args: ["--force", "--sign", "-", "--timestamp=none", dylib],
                        sudo: false
       end
 
-      # 4. Переподписываем само расширение с нужными entitlements
+      # 3. Затем подписываем расширение Quick Look с sandbox entitlements
       system_command "/usr/bin/codesign",
                      args: [
                        "--force",
                        "--sign", "-",
-                       "--entitlements", entitlements.path,
+                       "--entitlements", ql_ent.path,
                        "--timestamp=none",
                        appex_path,
                      ],
                      sudo: false
+
+      # 4. В самом конце переподписываем главный бандл приложения, чтобы deep-подпись оставалась валидной
+      system_command "/usr/bin/codesign",
+                     args: [
+                       "--force",
+                       "--sign", "-",
+                       "--entitlements", app_ent.path,
+                       "--timestamp=none",
+                       app_path,
+                     ],
+                     sudo: false
     ensure
-      entitlements.unlink
+      ql_ent.unlink
+      app_ent.unlink
     end
 
-    # 5. Регистрируем расширение и сбрасываем кэш Quick Look
+    # 5. Регистрируем расширение в pkd и сбрасываем кэш Quick Look
+    system_command "/usr/bin/pluginkit",
+                   args: ["-a", appex_path],
+                   sudo: false,
+                   must_succeed: false
+
     system_command "/usr/bin/pluginkit",
                    args: ["-e", "use", "-i", "pavel.dolgopolov.StepViewer.StepViewerQuickLook"],
                    sudo: false,
