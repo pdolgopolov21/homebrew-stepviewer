@@ -16,28 +16,35 @@ cask "stepviewer" do
   binary "#{appdir}/StepViewer.app/Contents/MacOS/StepViewer", target: "stepviewer"
 
   postflight_steps do
-  on_macos do
-    run "/usr/bin/xattr", args: ["-cr", "{{appdir}}/StepViewer.app"]
+    on_macos do
+      run "/usr/bin/xattr", args: ["-cr", "{{appdir}}/StepViewer.app"]
 
-    run "/bin/sh", args: ["-c", "find '{{appdir}}/StepViewer.app' -name '*.dylib' -exec codesign --force --sign - --timestamp=none {} \\;"]
+      run "/bin/sh", args: ["-c", "find '{{appdir}}/StepViewer.app' -name '*.dylib' -exec /usr/bin/codesign --force --sign - --timestamp=none {} \\;"]
 
-    run "/usr/bin/codesign", args: [
-      "--force", "--sign", "-",
-      "--entitlements", "/dev/stdin",
-      "--timestamp=none",
-      "{{appdir}}/StepViewer.app/Contents/PlugIns/StepViewerQuickLook.appex"
-    ]
+      run "/usr/bin/codesign", args: [
+        "--force", "--sign", "-",
+        "--timestamp=none",
+        "{{appdir}}/StepViewer.app/Contents/PlugIns/StepViewerQuickLook.appex"
+      ]
 
-    run "/usr/bin/codesign", args: [
-      "--force", "--sign", "-",
-      "--timestamp=none",
-      "{{appdir}}/StepViewer.app"
-    ]
+      run "/usr/bin/codesign", args: [
+        "--force", "--sign", "-",
+        "--timestamp=none",
+        "{{appdir}}/StepViewer.app"
+      ]
 
-    run "/usr/bin/pluginkit", args: ["-a", "{{appdir}}/StepViewer.app/Contents/PlugIns/StepViewerQuickLook.appex"], must_succeed: false
-    run "/usr/bin/pluginkit", args: ["-e", "use", "-i", "pavel.dolgopolov.StepViewer.StepViewerQuickLook"], must_succeed: false
-    run "/usr/bin/qlmanage", args: ["-r"], must_succeed: false
-    run "/usr/bin/qlmanage", args: ["-r", "cache"], must_succeed: false
-    run "/usr/bin/killall", args: ["-9", "quicklookd", "com.apple.quicklook.ThumbnailsAgent", "pkd"], must_succeed: false
+      run "/usr/bin/pluginkit", args: ["-a", "{{appdir}}/StepViewer.app/Contents/PlugIns/StepViewerQuickLook.appex"], must_succeed: false
+      run "/usr/bin/pluginkit", args: ["-e", "use", "-i", "pavel.dolgopolov.StepViewer.StepViewerQuickLook"], must_succeed: false
+      run "/usr/bin/qlmanage", args: ["-r"], must_succeed: false
+      run "/usr/bin/qlmanage", args: ["-r", "cache"], must_succeed: false
+      run "/usr/bin/killall", args: ["-9", "quicklookd", "com.apple.quicklook.ThumbnailsAgent", "pkd"], must_succeed: false
+    end
   end
+
+  uninstall quit: "pavel.dolgopolov.StepViewer"
+
+  zap trash: [
+    "~/Library/Preferences/pavel.dolgopolov.StepViewer.plist",
+    "~/Library/Saved Application State/pavel.dolgopolov.StepViewer.savedState",
+  ]
 end
