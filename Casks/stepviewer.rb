@@ -15,104 +15,29 @@ cask "stepviewer" do
   app "StepViewer.app"
   binary "#{appdir}/StepViewer.app/Contents/MacOS/StepViewer", target: "stepviewer"
 
-  postflight do
-    app_path   = "#{appdir}/StepViewer.app"
-    appex_path = "#{app_path}/Contents/PlugIns/StepViewerQuickLook.appex"
+  postflight_steps do
+  on_macos do
+    run "/usr/bin/xattr", args: ["-cr", "{{appdir}}/StepViewer.app"]
 
-    # 1. Снимаем карантин Gatekeeper
-    system_command "/usr/bin/xattr",
-                   args: ["-cr", app_path],
-                   sudo: false
+    run "/bin/sh", args: ["-c", "find '{{appdir}}/StepViewer.app' -name '*.dylib' -exec codesign --force --sign - --timestamp=none {} \\;"]
 
-    require "tempfile"
-    ql_ent = Tempfile.new(["StepViewerQuickLook", ".entitlements"])
-    ql_ent.write(<<~XML)
-      <?xml version="1.0" encoding="UTF-8"?>
-      <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://apple.com">
-      <plist version="1.0">
-      <dict>
-        <key>com.apple.security.app-sandbox</key>
-        <true/>
-      </dict>
-      </plist>
-    XML
-    ql_ent.close
+    run "/usr/bin/codesign", args: [
+      "--force", "--sign", "-",
+      "--entitlements", "/dev/stdin",
+      "--timestamp=none",
+      "{{appdir}}/StepViewer.app/Contents/PlugIns/StepViewerQuickLook.appex"
+    ]
 
-    app_ent = Tempfile.new(["StepViewer", ".entitlements"])
-    app_ent.write(<<~XML)
-      <?xml version="1.0" encoding="UTF-8"?>
-      <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://apple.com">
-      <plist version="1.0">
-      <dict/>
-      </plist>
-    XML
-    app_ent.close
+    run "/usr/bin/codesign", args: [
+      "--force", "--sign", "-",
+      "--timestamp=none",
+      "{{appdir}}/StepViewer.app"
+    ]
 
-    begin
-      # 2. Сначала подписываем все dylib внутри приложения и расширения
-      Dir.glob("#{app_path}/**/*.dylib").each do |dylib|
-        system_command "/usr/bin/codesign",
-                       args: ["--force", "--sign", "-", "--timestamp=none", dylib],
-                       sudo: false
-      end
-
-      # 3. Затем подписываем расширение Quick Look с sandbox entitlements
-      system_command "/usr/bin/codesign",
-                     args: [
-                       "--force",
-                       "--sign", "-",
-                       "--entitlements", ql_ent.path,
-                       "--timestamp=none",
-                       appex_path,
-                     ],
-                     sudo: false
-
-      # 4. В самом конце переподписываем главный бандл приложения, чтобы deep-подпись оставалась валидной
-      system_command "/usr/bin/codesign",
-                     args: [
-                       "--force",
-                       "--sign", "-",
-                       "--entitlements", app_ent.path,
-                       "--timestamp=none",
-                       app_path,
-                     ],
-                     sudo: false
-    ensure
-      ql_ent.unlink
-      app_ent.unlink
-    end
-
-    # 5. Регистрируем расширение в pkd и сбрасываем кэш Quick Look
-    system_command "/usr/bin/pluginkit",
-                   args: ["-a", appex_path],
-                   sudo: false,
-                   must_succeed: false
-
-    system_command "/usr/bin/pluginkit",
-                   args: ["-e", "use", "-i", "pavel.dolgopolov.StepViewer.StepViewerQuickLook"],
-                   sudo: false,
-                   must_succeed: false
-
-    system_command "/usr/bin/qlmanage",
-                   args: ["-r"],
-                   sudo: false,
-                   must_succeed: false
-
-    system_command "/usr/bin/qlmanage",
-                   args: ["-r", "cache"],
-                   sudo: false,
-                   must_succeed: false
-
-    system_command "/usr/bin/killall",
-                   args: ["-9", "quicklookd", "com.apple.quicklook.ThumbnailsAgent", "pkd"],
-                   sudo: false,
-                   must_succeed: false
+    run "/usr/bin/pluginkit", args: ["-a", "{{appdir}}/StepViewer.app/Contents/PlugIns/StepViewerQuickLook.appex"], must_succeed: false
+    run "/usr/bin/pluginkit", args: ["-e", "use", "-i", "pavel.dolgopolov.StepViewer.StepViewerQuickLook"], must_succeed: false
+    run "/usr/bin/qlmanage", args: ["-r"], must_succeed: false
+    run "/usr/bin/qlmanage", args: ["-r", "cache"], must_succeed: false
+    run "/usr/bin/killall", args: ["-9", "quicklookd", "com.apple.quicklook.ThumbnailsAgent", "pkd"], must_succeed: false
   end
-
-  uninstall quit: "pavel.dolgopolov.StepViewer"
-
-  zap trash: [
-    "~/Library/Preferences/pavel.dolgopolov.StepViewer.plist",
-    "~/Library/Saved Application State/pavel.dolgopolov.StepViewer.savedState",
-  ]
 end
